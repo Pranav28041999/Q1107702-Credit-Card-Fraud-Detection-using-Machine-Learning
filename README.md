@@ -10,23 +10,18 @@ The widely used European credit card transactions dataset (`creditcard.csv`): **
 
 1. **Exploratory analysis:** class balance, transaction amount distribution, correlation heatmap.
 2. **Cleaning:** checked for missing values (none) and removed 1,081 duplicate rows.
-3. **Scaling:** standardised `Time` and `Amount`.
-4. **Imbalance handling:** SMOTE oversampling of the fraud class.
-5. **Models:** logistic regression, random forest and XGBoost, each evaluated with a confusion matrix, classification report, F1 score and ROC-AUC.
+3. **Leakage-free split:** stratified 70/30 train/test split *first*, so the test set keeps the real 0.17% fraud rate.
+4. **Scaling:** `Time` and `Amount` standardised with a scaler fitted on the training set only.
+5. **Imbalance handling:** SMOTE oversampling applied to the **training set only**.
+6. **Models:** logistic regression, random forest and XGBoost, evaluated on the untouched test set with a confusion matrix, precision, recall, F1, ROC-AUC and **PR-AUC**. PR-AUC is the key metric for rare-event problems like fraud.
 
 ## Results
 
-| Model | F1 (fraud class) | ROC-AUC |
-| --- | --- | --- |
-| Logistic regression | 0.944 | 0.989 |
-| Random forest | 0.9999 | 1.000 |
-| XGBoost | 0.9996 | 1.000 |
+*Version 2 results will be added after the corrected notebook is re-run.*
 
-### Important caveat
+### What changed from version 1, and why
 
-In this version, SMOTE is applied **before** the train/test split, so synthetic fraud cases built from the same original transactions appear in both training and test data. This leaks information and makes the tree models' near-perfect scores **over-optimistic**. Real-world performance would be lower.
-
-**Planned fix:** split the data first, apply SMOTE to the training set only, and evaluate on the untouched, still-imbalanced test set using precision–recall AUC and recall on the fraud class, which matter most for fraud detection.
+The first version applied SMOTE to the whole dataset **before** splitting it, so synthetic fraud cases built from the same original transactions ended up in both the training and the test data. That leaked information and produced unrealistically perfect scores (random forest F1 0.9999, ROC-AUC 1.000). Version 2 splits first, fits the scaler and SMOTE on the training data only, and tests on real, imbalanced data, so the scores reflect how the models would perform on new transactions.
 
 ## Run it
 
